@@ -4,6 +4,8 @@ students-
 
 2.David Voloshin [GitHub](https://github.com/dvolaid-oss)
 
+**System overview:** This lab uses a lightweight, log-based intrusion-detection pipeline. A log source is scanned by a detector that applies simple threshold/string rules — three or more `Failed password` lines from one IP → T1110 Brute Force, and the literal string `network scan detected` → T1046 Network Service Discovery — then maps each finding to MITRE ATT&CK. The experiments edit the logs to test rule sensitivity, and a simulator streams new events to show dynamic detection. The goal is to understand how such detectors work and where they fail.
+
 **Initial finding count from clean baseline: 2**
 
 1.Source IP 172.18.0.7- T1046 Network Service Discovery- Medium security risk

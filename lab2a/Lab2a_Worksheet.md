@@ -5,6 +5,8 @@ Lecture 5: Explainable, Responsible, and Meta-AI in Cybersecurity
 
 Run date: 22 Nov 2026 (07:31-07:35 UTC). Synthetic telemetry only. No real remediation was executed.
 
+**Exercise overview:** In this 90–120-minute lab you trace one synthetic security case through the Morpheus Lite SOC pipeline — telemetry, detection, agent investigation, XAI, RAI, Meta-AI, and a final human decision. You synchronize the case by `alert_id`, follow `correlation_id` across the Redpanda topics, verify the evidence, critically assess each AI output, record a justified decision, and confirm the audit trail. The aim is to judge the evidence yourself instead of accepting the AI recommendation, then reflect on uncertainty and human authority.
+
 ---
 
 ## 1. Prepare and verify the environment

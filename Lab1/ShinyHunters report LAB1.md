@@ -68,4 +68,8 @@ sequenceDiagram
 | Command and Control | T1219 Remote Access Software | Communicating with and managing compromised systems via attacker servers |
 | Exfiltration | T1048 Exfiltration Over Alternative Protocol | Stealing and transferring sensitive data out of the target network |
 
+### Analyst opinion
+
+ShinyHunters' campaign is a reminder that perimeter WAF signatures alone are not enough. The URL-encoding bypass is cheap and easy to repeat, so unpatched PeopleSoft environments remain a soft target. Because the group moves from exploitation to data theft and extortion, detection and patching speed matter more than blocking a single request. Overall, I would rate this as a high-impact, moderate-complexity threat for any organization running PeopleSoft without the CVE-2026-35273 fix.
+
 
