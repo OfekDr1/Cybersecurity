@@ -19,4 +19,3 @@ Welcome to our **Cybersecurity** repository! This repository contains a collecti
 
 ---
 
-*If you have any questions or want to explore more of our work, feel free to check out our GitHub profiles linked above.*
