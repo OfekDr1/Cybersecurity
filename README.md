@@ -1,7 +1,5 @@
 # Cybersecurity Labs
 
-Welcome to our **Cybersecurity** repository! This repository contains a collection of labs and projects covering anomaly detection, LLM agent workflows, accelerated AI, and core cybersecurity exercises.
-
 ## Contributors
 * **Ofek Drori** – [@OfekDr1](https://github.com/OfekDr1)
 * **David Voloshin** – [@dvolaid-oss](https://github.com/dvolaid-oss)
