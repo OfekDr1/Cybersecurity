@@ -56,6 +56,8 @@ All runs use the course defaults: 5 requests/s per user, 30% compromised users, 
 
 One worker scoring one event per Python call (24.93 ms/event measured live, matching the 23.7 ms offline median) against a 40-user burst (~200 EPS arriving vs ~35 EPS capacity). The queue exploded to 2,504 events, p95 E2E reached **59.7 s on the live chart (41.65 s in the CSV)**, and the drain window timed out with a backlog. Utilization pinned at 99.4%. Locust, meanwhile, reported **0% HTTP failures with 26 ms p95** - the async blind spot in its purest form. Security impact: only **604 of ~1,137 injected attacks were ever scored (53%)** in the run window.
 
+![Stage 0 - the overloaded SOC dashboard](report_assets/clickstack_dashboard.png)
+
 ### Stage 1 - micro-batching (PASS)
 
 One change: the same model now scores up to 64 events per vectorized call. Everything the burst produced was scored (3,791/3,791), lag collapsed to 35, utilization fell from 99.4% to 14.4%, p95 fell 464× to 89.8 ms. Same model, same worker, same CPU - batching alone.
@@ -75,6 +77,8 @@ One change: 4 workers on the 4-partition topic. Everything was scored (33,350/33
 ### Stage 5 - shared model server with dynamic batching (PASS, but taxed)
 
 One change vs Stage 4: workers no longer load the model; they POST features to a shared server (port 8095) that coalesces concurrent requests into one batch (max 64 rows / max 15 ms wait) - the mini-Triton pattern. The server's own counters (sampled mid-peak from one server instance) prove merging worked: **1,549 requests coalesced into 1,167 batches, avg 15.6 rows per dynamic batch**. But every event now paid the HTTP hop plus the batching-window wait: mean inference per event rose **0.11 → 3.18 ms (~29×)**, p95 159.5 → 203.4 ms (+27%), lag 130 → 174. `peak_health` reported `OVERLOADED` on one 4-second window even though the course SLA passed - the internal health heuristic is stricter than the SLA, a useful reminder that they measure different things.
+
+![Stage 5 - 3-service trace waterfall: producer → AI worker → inference server](report_assets/trace_waterfall.png)
 
 **The arc in one sentence:** one configuration line at a time, detection went from **59 seconds of blindness to 49 ms** on the burst profile, and from **28.5 seconds to 159.5 ms** on the heavy surge - and the "fancy" shared-server architecture cost 27% more latency than the boring in-process one.
 
@@ -97,6 +101,8 @@ One change vs Stage 4: workers no longer load the model; they POST features to a
 | `custom_w3_1` | 3 | 57% | 33,330 / 33,340 | 3,444 | 64.9 | 8,353 ms | ❌ FAIL |
 | `custom_w3_2` | 3 | 56% | 33,330 / 33,350 | 3,374 | 65.5 | 8,040 ms | ❌ FAIL |
 
+![My experiment - 2 workers drowning at the knife's edge](report_assets/custom_experiment.png)
+
 > **Conclusion: hypothesis partially REJECTED - and the reason is more interesting than the prediction.** The naive arithmetic ("3 × 500 EPS = 1,500 > 1,000 → pass") fails because **workers do not share a pool; each owns whole Kafka partitions.** With 4 partitions and 3 workers, the assignor forces one worker to own **two** partitions (~500 EPS at peak) - exactly its enrich-limited cap - so that lane saturates and drags the whole run to FAIL. With 2 workers each owns two lanes and both drown. Supporting evidence: the busiest worker always carried ~57% of all events regardless of worker count (2 or 3); `w2` ≈ `w3` within noise (both bottlenecked by the same two-lane owner: lag 3,374–3,745, p95 8,040–8,929 ms); and the verdict brackets cleanly with 1 worker (lag 16,506) and 4 workers (lag 130). **The measured answer to the question is 4 workers** - not because total capacity demands it, but because partition ownership does. Reproducibility: two runs per configuration, peaks within ~15%.
 
 ## 5. Answers to the Analysis Questions
@@ -111,7 +117,7 @@ One change vs Stage 4: workers no longer load the model; they POST features to a
 
 ## Summary
 
-- **Burst (`exp0`–`exp2`):** `exp0` failed (**41.65 s** p95, **2,504** lag, **51%** scored). Batching (`exp1`) passed (**89.8 ms**, **35** lag). `Treelite` (`exp2`) cut utilization to **2.4%** (**49.2 ms**).
-- **Surge + 2 ms enrich (`exp3`–`exp5`):** 1 worker (`exp3`) failed (**28.53 s**, **16,506** lag, **65%** scored). 4 workers (`exp4`) passed (**159.5 ms**, **130** lag). Remote server (`exp5`) passed (**203.4 ms**, **174** lag) with **+27.5%** p95 overhead.
-- **Custom (2 vs. 3 workers):** Both failed (lag **3,374–3,745**, p95 **8.0–8.9 s**); **4 workers** were required on `secops.raw.4p`.
-- **Security impact:** Model quality stayed high (**100%** precision, **98.8–99.5%** recall). Overload only hurt **coverage and speed** (`exp0` scored **53%** of attacks, `exp3` **66%**, vs. **100%** in **< 210 ms** in `exp4`–`exp5`).
+* **Burst (`exp0`–`exp2`):** `exp0` failed (**41.65 s** p95, **2,504** lag, **51%** scored). Batching (`exp1`) passed (**89.8 ms**, **35** lag). `Treelite` (`exp2`) cut utilization to **2.4%** (**49.2 ms**).
+* **Surge + 2 ms enrich (`exp3`–`exp5`):** 1 worker (`exp3`) failed (**28.53 s**, **16,506** lag, **65%** scored). 4 workers (`exp4`) passed (**159.5 ms**, **130** lag). Remote server (`exp5`) passed (**203.4 ms**, **174** lag) with **+27.5%** p95 overhead.
+* **Custom (2 vs. 3 workers):** Both failed (lag **3,374–3,745**, p95 **8.0–8.9 s**); **4 workers** were required on `secops.raw.4p`.
+* **Security impact:** Model quality stayed high (**100%** precision, **98.8–99.5%** recall). Overload only hurt **coverage and speed** (`exp0` scored **53%** of attacks, `exp3` **66%**, vs. **100%** in **< 210 ms** in `exp4`–`exp5`).
