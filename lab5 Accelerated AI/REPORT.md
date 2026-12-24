@@ -1,4 +1,4 @@
-# Lab 5 — High-Load ML Cybersecurity Testbed — Experiment Report
+# Lab 5  High-Load ML Cybersecurity Testbed Experiment Report
 
 > **Break it, see it, fix it, prove it.** I overloaded an AI-assisted SOC detection pipeline with Locust, watched it fail inside the observability stack (ClickStack), then repaired it one configuration change at a time and proved each fix with measurements. All evidence below comes from my own runs; the raw data for every table is in `exports/lab5_comparison.csv`.
 
